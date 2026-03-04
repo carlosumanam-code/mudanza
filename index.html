@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Productos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f5f3ef;
+            --bg-card: #ffffff;
+            --fg: #1a1a1a;
+            --muted: #6b6b6b;
+            --accent: #2d5a47;
+            --accent-light: #3d7a5f;
+            --border: #e0ddd8;
+            --row-done: #f0ede8;
+            --input-disabled: #e5e5e5;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 { font-family: 'Fraunces', serif; }
+
+        .custom-checkbox {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            background-color: var(--bg-card);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .custom-checkbox:hover { border-color: var(--accent); }
+
+        .custom-checkbox:checked {
+            background-color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .custom-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 2px;
+            width: 6px;
+            height: 12px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .custom-checkbox:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .row-completed { background-color: var(--row-done); }
+
+        .row-completed .product-name {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+
+        .row-completed input:not([disabled]) {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+
+        input[type="text"],
+        input[type="tel"],
+        input[type="number"] {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background-color: var(--bg-card);
+        }
+
+        input:disabled {
+            background-color: var(--input-disabled);
+            color: var(--muted);
+            cursor: not-allowed;
+            opacity: 0.7;
+            border-color: var(--border);
+        }
+
+        /* Quitamos las flechas de incremento de número */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] { -moz-appearance: textfield; }
+
+        .table-container {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.03);
+            overflow: hidden;
+        }
+
+        th {
+            background-color: var(--accent);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        tr:not(:last-child) td { border-bottom: 1px solid var(--border); }
+
+        .total-card {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
+            border-radius: 12px;
+            color: white;
+        }
+
+        .transporte-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .transporte-input {
+            min-width: 90px;
+            text-align: right;
+        }
+        
+        .precio-input {
+            text-align: right;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in { animation: fadeInUp 0.5s ease forwards; }
+        .stagger-1 { animation-delay: 0.1s; opacity: 0; }
+        .stagger-2 { animation-delay: 0.2s; opacity: 0; }
+        .stagger-3 { animation-delay: 0.3s; opacity: 0; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .animate-in { animation: none; opacity: 1; }
+            .stagger-1, .stagger-2, .stagger-3 { opacity: 1; }
+        }
+
+        /* Responsive table */
+        @media (max-width: 768px) {
+            table, thead, tbody, th, td, tr { display: block; }
+            thead { display: none; }
+            
+            tbody tr {
+                padding: 16px;
+                border-bottom: 1px solid var(--border);
+            }
+            
+            tbody tr:last-child { border-bottom: none; }
+            
+            td {
+                padding: 8px 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            
+            td::before {
+                content: attr(data-label);
+                font-weight: 600;
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                color: var(--muted);
+                min-width: 100px;
+            }
+            
+            td:first-child {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            td:first-child::before {
+                content: "Completado";
+                text-align: center;
+                width: 100%;
+                justify-content: center;
+            }
+            
+            input[type="text"],
+            input[type="tel"],
+            input[type="number"] {
+                max-width: none;
+                flex: 1;
+            }
+            
+            .transporte-wrapper {
+                flex: 1;
+                justify-content: flex-end;
+            }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8 animate-in stagger-1">
+            <h1 class="text-3xl md:text-4xl font-bold text-[var(--accent)] mb-2">Lista de Productos</h1>
+            <p class="text-[var(--muted)]">Marca los productos completados y registra los detalles</p>
+        </header>
+
+        <!-- Table -->
+        <div class="overflow-x-auto table-container animate-in stagger-2">
+            <table class="w-full">
+                <thead>
+                    <tr>
+                        <th class="px-4 py-4 text-center w-16">Check</th>
+                        <th class="px-4 py-4 text-left">Producto</th>
+                        <th class="px-4 py-4 text-center w-48">Transporte</th>
+                        <th class="px-4 py-4 text-left">Teléfono</th>
+                        <th class="px-4 py-4 text-right">Precio (CRC)</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Rows generated by JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Total -->
+        <div class="total-card mt-6 p-6 animate-in stagger-3">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <p class="text-sm opacity-80 uppercase tracking-wider">Total General</p>
+                    <p id="totalAmount" class="text-3xl md:text-4xl font-bold mt-1">₡0</p>
+                </div>
+                <div class="text-left md:text-right w-full md:w-auto">
+                    <p class="text-sm opacity-80">Colones Costarricenses</p>
+                    <div class="flex flex-col md:items-end mt-2 text-sm opacity-90">
+                        <span id="subtotalProductos">Productos: ₡0</span>
+                        <span id="subtotalTransporte">Transportes: ₡0</span>
+                    </div>
+                    <p id="completedCount" class="text-sm opacity-80 mt-2">0 de 5 completados</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="mt-6 animate-in stagger-3">
+            <button onclick="clearAll()" class="px-6 py-3 bg-[var(--bg-card)] border border-[var(--border)] rounded-lg text-[var(--muted)] hover:text-[var(--fg)] hover:border-[var(--accent)] transition-all text-sm font-medium">
+                Limpiar todo
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Initial products
+        const products = ['Lavadora', 'Cocina', 'Secadora', 'Sillón', 'Camas'];
+
+        // State
+        let state = {};
+
+        // --- Helper Functions for Formatting ---
+
+        // Format Phone: ####-####
+        function formatPhone(value) {
+            // Remove all non-digits
+            const cleaned = ('' + value).replace(/\D/g, '');
+            // Match 4 digits, then optional dash and 4 digits
+            const match = cleaned.match(/^(\d{0,4})(\d{0,4})$/);
+            if (match) {
+                if (match[2]) {
+                    return match[1] + '-' + match[2];
+                }
+                return match[1];
+            }
+            return cleaned;
+        }
+
+        // Format Currency: 1.000.000
+        function formatCurrency(value) {
+            if (!value) return '';
+            // Remove all non-digits
+            const cleaned = ('' + value).replace(/\D/g, '');
+            if (!cleaned) return '';
+            // Format with dots
+            return cleaned.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+
+        // Parse formatted number back to integer
+        function parseFormattedNumber(value) {
+            if (!value) return 0;
+            return parseInt(('' + value).replace(/\D/g, ''), 10) || 0;
+        }
+
+        // Format for display in Total
+        function formatCRC(number) {
+            return '₡' + number.toLocaleString('es-CR');
+        }
+
+        // --- Core Logic ---
+
+        // Load state from localStorage
+        function loadState() {
+            const saved = localStorage.getItem('productosState');
+            if (saved) {
+                try {
+                    state = JSON.parse(saved);
+                } catch (e) {
+                    state = {};
+                }
+            }
+            
+            // Initialize missing products
+            products.forEach(product => {
+                if (!state[product]) {
+                    state[product] = {
+                        completed: false,
+                        transporteCheck: false,
+                        transporteMonto: '',
+                        telefono: '',
+                        precio: ''
+                    };
+                }
+            });
+        }
+
+        // Save state
+        function saveState() {
+            localStorage.setItem('productosState', JSON.stringify(state));
+        }
+
+        // Calculate totals
+        function calculateTotal() {
+            let totalProductos = 0;
+            let totalTransportes = 0;
+            let completed = 0;
+            
+            products.forEach(product => {
+                if (state[product]) {
+                    const item = state[product];
+                    
+                    // Sum precio (parse from raw stored value or formatted string)
+                    if (item.precio) {
+                        totalProductos += parseFormattedNumber(item.precio);
+                    }
+                    
+                    // Sum transporte
+                    if (!item.transporteCheck && item.transporteMonto) {
+                        totalTransportes += parseFormattedNumber(item.transporteMonto);
+                    }
+                    
+                    if (item.completed) completed++;
+                }
+            });
+            
+            const granTotal = totalProductos + totalTransportes;
+            
+            document.getElementById('totalAmount').textContent = formatCRC(granTotal);
+            document.getElementById('subtotalProductos').textContent = `Productos: ${formatCRC(totalProductos)}`;
+            document.getElementById('subtotalTransporte').textContent = `Transportes: ${formatCRC(totalTransportes)}`;
+            document.getElementById('completedCount').textContent = `${completed} de ${products.length} completados`;
+        }
+
+        // Toggle completed
+        function toggleCompleted(product) {
+            state[product].completed = !state[product].completed;
+            saveState();
+            updateRowStyle(product);
+            calculateTotal();
+        }
+
+        // Toggle transporte checkbox
+        function toggleTransporteCheck(product) {
+            const data = state[product];
+            data.transporteCheck = !data.transporteCheck;
+            
+            if (data.transporteCheck) {
+                data.transporteMonto = '';
+            }
+            
+            saveState();
+            updateTransporteInputState(product);
+            calculateTotal();
+        }
+
+        // Update transporte input visual state
+        function updateTransporteInputState(product) {
+            const input = document.getElementById(`trans-input-${product}`);
+            const data = state[product];
+            
+            if (input) {
+                input.disabled = data.transporteCheck;
+                // Update visual value
+                input.value = formatCurrency(data.transporteMonto);
+            }
+        }
+
+        // Update row style
+        function updateRowStyle(product) {
+            const row = document.getElementById(`row-${product}`);
+            if (row && state[product].completed) {
+                row.classList.add('row-completed');
+            } else if (row) {
+                row.classList.remove('row-completed');
+            }
+        }
+
+        // --- Input Handlers for Masks ---
+        
+        function handlePhoneInput(product, inputEl) {
+            const cursorPos = inputEl.selectionStart;
+            const oldLength = inputEl.value.length;
+            
+            // Format value
+            const formatted = formatPhone(inputEl.value);
+            
+            // Save cleaned value to state (store raw or formatted? Storing formatted is fine for phone as we don't calc with it)
+            state[product].telefono = formatted;
+            
+            // Update input
+            inputEl.value = formatted;
+            
+            // Adjust cursor position (simple approximation)
+            const newLength = formatted.length;
+            if (newLength > oldLength && cursorPos === 4) {
+                // If we just typed the 4th digit and dash was added, move cursor past dash
+                inputEl.setSelectionRange(cursorPos + 1, cursorPos + 1);
+            }
+            
+            saveState();
+        }
+
+        function handlePriceInput(product, inputEl, field) {
+            // Clean and format
+            const cleaned = ('' + inputEl.value).replace(/\D/g, '');
+            const formatted = formatCurrency(cleaned);
+            
+            // Save to state (We save the cleaned number or formatted? 
+            // Better to save cleaned number for easier parsing, but we want to display formatted.
+            // Let's save cleaned number to state for consistency in calculations)
+            state[product][field] = cleaned; 
+            
+            // Update input visual
+            inputEl.value = formatted;
+            
+            saveState();
+            calculateTotal();
+        }
+
+        // Render table
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            products.forEach(product => {
+                const data = state[product] || {};
+                const row = document.createElement('tr');
+                row.id = `row-${product}`;
+                if (data.completed) row.classList.add('row-completed');
+                
+                // Prepare formatted display values
+                const displayPhone = formatPhone(data.telefono || '');
+                const displayPrice = formatCurrency(data.precio || '');
+                const displayTransporte = formatCurrency(data.transporteMonto || '');
+                
+                row.innerHTML = `
+                    <td class="px-4 py-4 text-center" data-label="Completado">
+                        <input 
+                            type="checkbox" 
+                            class="custom-checkbox" 
+                            ${data.completed ? 'checked' : ''} 
+                            onchange="toggleCompleted('${product}')"
+                            aria-label="Marcar ${product} como completado"
+                        >
+                    </td>
+                    <td class="px-4 py-4" data-label="Producto">
+                        <span class="product-name font-medium">${product}</span>
+                    </td>
+                    <td class="px-4 py-4" data-label="Transporte">
+                        <div class="transporte-wrapper">
+                            <input 
+                                type="checkbox" 
+                                class="custom-checkbox" 
+                                ${data.transporteCheck ? 'checked' : ''} 
+                                onchange="toggleTransporteCheck('${product}')"
+                                aria-label="Marcar transporte incluido para ${product}"
+                            >
+                            <input 
+                                id="trans-input-${product}"
+                                type="text"
+                                inputmode="numeric"
+                                class="transporte-input"
+                                placeholder="Monto"
+                                value="${displayTransporte}"
+                                ${data.transporteCheck ? 'disabled' : ''}
+                                oninput="handlePriceInput('${product}', this, 'transporteMonto')"
+                                aria-label="Monto de transporte para ${product}"
+                            >
+                        </div>
+                    </td>
+                    <td class="px-4 py-4" data-label="Teléfono">
+                        <input 
+                            type="tel" 
+                            inputmode="numeric"
+                            placeholder="0000-0000"
+                            value="${displayPhone}" 
+                            oninput="handlePhoneInput('${product}', this)"
+                            aria-label="Número telefónico de ${product}"
+                        >
+                    </td>
+                    <td class="px-4 py-4" data-label="Precio">
+                        <input 
+                            type="text"
+                            inputmode="numeric"
+                            class="precio-input"
+                            placeholder="0"
+                            value="${displayPrice}" 
+                            oninput="handlePriceInput('${product}', this, 'precio')"
+                            aria-label="Precio de ${product}"
+                        >
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+            
+            calculateTotal();
+        }
+
+        // Clear all
+        function clearAll() {
+            if (confirm('¿Estás seguro de que deseas limpiar todos los datos?')) {
+                products.forEach(product => {
+                    state[product] = {
+                        completed: false,
+                        transporteCheck: false,
+                        transporteMonto: '',
+                        telefono: '',
+                        precio: ''
+                    };
+                });
+                saveState();
+                renderTable();
+            }
+        }
+
+        // Initialize
+        loadState();
+        renderTable();
+    </script>
+</body>
+</html>
